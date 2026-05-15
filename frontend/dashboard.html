@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agro-Sentinel AI — C4K Hackathon</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',sans-serif;background:#0a0f1e;color:#e2e8f0;}
+.topbar{background:linear-gradient(90deg,#064e3b,#065f46);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #10b981;}
+.logo{font-size:20px;font-weight:700;color:#10b981;letter-spacing:1px;}
+.logo span{color:#fff;}
+.tagline{font-size:11px;color:#6ee7b7;margin-top:2px;}
+.live-badge{background:#10b981;color:#fff;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+.controls-bar{background:#0d1627;border-bottom:1px solid #1f2937;padding:10px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+.ctrl-group{display:flex;align-items:center;gap:8px;}
+.ctrl-label{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;}
+select,input[type=range],input[type=number]{background:#1f2937;border:1px solid #374151;color:#e2e8f0;border-radius:6px;padding:4px 10px;font-size:12px;outline:none;}
+select:focus,input:focus{border-color:#10b981;}
+input[type=range]{padding:0;width:100px;accent-color:#10b981;}
+.ctrl-val{font-size:12px;color:#10b981;font-weight:600;min-width:40px;}
+.btn{background:#10b981;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;cursor:pointer;font-weight:600;}
+.btn:hover{background:#059669;}
+.btn-outline{background:transparent;border:1px solid #374151;color:#9ca3af;}
+.btn-outline:hover{border-color:#10b981;color:#10b981;}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;padding:16px 24px;}
+.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px 18px;}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.card-title{font-size:12px;font-weight:600;color:#9ca3af;text-transform:uppercase;letter-spacing:0.05em;}
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.badge-green{background:#064e3b;color:#10b981;}
+.badge-yellow{background:#451a03;color:#f59e0b;}
+.badge-blue{background:#0c1a40;color:#60a5fa;}
+.badge-red{background:#450a0a;color:#ef4444;}
+.stat-row{display:flex;gap:10px;}
+.stat{flex:1;background:#1f2937;border-radius:10px;padding:12px;text-align:center;}
+.stat-value{font-size:24px;font-weight:700;color:#10b981;}
+.stat-label{font-size:10px;color:#6b7280;margin-top:3px;}
+.weather-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.weather-item{background:#1f2937;border-radius:8px;padding:10px;text-align:center;}
+.weather-value{font-size:20px;font-weight:700;color:#f0fdf4;}
+.weather-label{font-size:10px;color:#6b7280;margin-top:2px;}
+.alert-item{background:#1f2937;border-left:3px solid #10b981;border-radius:6px;padding:8px 12px;margin-bottom:6px;font-size:12px;}
+.alert-item.high{border-left-color:#ef4444;}
+.alert-item.medium{border-left-color:#f59e0b;}
+.alert-time{font-size:10px;color:#6b7280;margin-top:3px;}
+.mandi-table{width:100%;border-collapse:collapse;font-size:12px;}
+.mandi-table th{color:#6b7280;font-size:10px;text-align:left;padding:5px 6px;border-bottom:1px solid #1f2937;}
+.mandi-table td{padding:7px 6px;border-bottom:1px solid #111827;}
+.mandi-table tr.best td{color:#10b981;font-weight:600;}
+.price-up{color:#10b981;}
+.price-tag{font-size:10px;background:#064e3b;color:#10b981;padding:1px 6px;border-radius:10px;}
+#map{height:200px;border-radius:8px;}
+.diagnosis-item{display:flex;gap:10px;align-items:flex-start;background:#1f2937;border-radius:8px;padding:8px 10px;margin-bottom:6px;}
+.diagnosis-icon{font-size:20px;}
+.diagnosis-disease{font-size:12px;font-weight:600;color:#f0fdf4;}
+.diagnosis-meta{font-size:10px;color:#6b7280;margin-top:1px;}
+.severity-high{color:#ef4444;}
+.severity-medium{color:#f59e0b;}
+.severity-low{color:#10b981;}
+.span2{grid-column:span 2;}
+.span3{grid-column:span 3;}
+.bottombar{background:#064e3b;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#6ee7b7;border-top:1px solid #10b981;}
+.yield-big{font-size:38px;font-weight:700;color:#10b981;text-align:center;}
+.yield-sub{font-size:11px;color:#6b7280;text-align:center;}
+.risk-indicator{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;}
+.risk-low{background:#064e3b22;border:1px solid #10b981;}
+.risk-medium{background:#451a0322;border:1px solid #f59e0b;}
+.risk-high{background:#450a0a22;border:1px solid #ef4444;}
+.sim-btn{background:#1f2937;border:1px solid #374151;color:#9ca3af;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin:2px;}
+.sim-btn:hover{border-color:#ef4444;color:#ef4444;}
+.tab-bar{display:flex;gap:4px;margin-bottom:12px;}
+.tab{padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid #374151;color:#6b7280;}
+.tab.active{background:#10b981;color:#fff;border-color:#10b981;}
+.crop-info{background:#1f2937;border-radius:8px;padding:10px;margin-bottom:8px;font-size:12px;}
+.crop-info-title{font-weight:600;color:#10b981;margin-bottom:4px;}
+.crop-info-row{display:flex;justify-content:space-between;color:#9ca3af;padding:2px 0;}
+/* ── LANGUAGE SWITCHER ── */
+.lang-switcher{display:flex;align-items:center;gap:6px;background:#0d2b1f;border:1px solid #10b981;border-radius:24px;padding:4px 6px;}
+.lang-btn{border:none;background:transparent;color:#6ee7b7;font-size:12px;font-weight:600;padding:4px 10px;border-radius:18px;cursor:pointer;transition:all 0.2s;font-family:'Segoe UI',sans-serif;}
+.lang-btn:hover{background:#10b98133;color:#fff;}
+.lang-btn.active{background:#10b981;color:#fff;box-shadow:0 0 8px #10b98166;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="logo">AGRO<span>-SENTINEL</span> AI</div>
+    <div class="tagline">Autonomous crop intelligence · Kalaburagi, Karnataka · C4K Hackathon 2025</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+  <span id="clock" style="font-size:12px;color:#6ee7b7;"></span>
+  <div class="lang-switcher">
+    <span style="font-size:10px;color:#6ee7b7;padding:0 4px;">🌐</span>
+    <button class="lang-btn active" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('hi')">हिंदी</button>
+    <button class="lang-btn" onclick="setLang('kn')">ಕನ್ನಡ</button>
+  </div>
+  <span class="live-badge">● LIVE</span>
+</div>
+</div>
+
+<!-- INTERACTIVE CONTROLS BAR -->
+<div class="controls-bar">
+  <div class="ctrl-group">
+    <span class="ctrl-label">Crop</span>
+    <select id="crop-select" onchange="onCropChange()">
+      <option value="toor">Toor Dal</option>
+      <option value="cotton">Cotton</option>
+      <option value="sugarcane">Sugarcane</option>
+      <option value="soybean">Soybean</option>
+      <option value="maize">Maize</option>
+      <option value="wheat">Wheat</option>
+      <option value="rice">Rice</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+  <span class="ctrl-label">District</span>
+  <select id="district-select" onchange="onDistrictChange()">
+    <option value="kalaburagi">Kalaburagi</option>
+    <option value="bidar">Bidar</option>
+    <option value="raichur">Raichur</option>
+    <option value="yadgir">Yadgir</option>
+    <option value="vijayapura">Vijayapura</option>
+  </select>
+</div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">Acres</span>
+    <input type="range" id="acres-slider" min="1" max="50" value="5" oninput="onAcresChange(this.value)">
+    <span class="ctrl-val" id="acres-val">5</span>
+  </div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">Quintals</span>
+    <input type="number" id="quintals-input" value="10" min="1" max="500" style="width:70px;" oninput="onMandisChange()">
+  </div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">Transport ₹/km</span>
+    <input type="range" id="transport-slider" min="4" max="20" value="8" oninput="onTransportChange(this.value)">
+    <span class="ctrl-val" id="transport-val">8</span>
+  </div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">Simulate Risk</span>
+    <button class="sim-btn" onclick="simulateRisk('none')">✅ None</button>
+    <button class="sim-btn" onclick="simulateRisk('fungal')">🔴 Fungal</button>
+    <button class="sim-btn" onclick="simulateRisk('drought')">🟡 Drought</button>
+    <button class="sim-btn" onclick="simulateRisk('pest')">🟠 Pest</button>
+  </div>
+  <div class="ctrl-group">
+    <button class="btn" onclick="fetchAll()">↻ Refresh All</button>
+    <button class="btn" style="background:#065f46;" onclick="openRegModal()">➕ Register Farmer</button>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- Stats -->
+  <div class="card span3">
+    <div class="stat-row">
+      <div class="stat"><div class="stat-value" id="stat-farmers">247</div><div class="stat-label">Farmers Registered</div></div>
+      <div class="stat"><div class="stat-value" id="stat-alerts">12</div><div class="stat-label">Alerts Sent Today</div></div>
+      <div class="stat"><div class="stat-value" id="stat-diagnoses">38</div><div class="stat-label">Diseases Diagnosed</div></div>
+      <div class="stat"><div class="stat-value" style="color:#60a5fa;" id="stat-saving">₹2.4L</div><div class="stat-label">Avg Farmer Saving</div></div>
+      <div class="stat"><div class="stat-value" id="stat-crop" style="color:#f59e0b;font-size:16px;">Toor Dal</div><div class="stat-label">Active Crop</div></div>
+      <div class="stat"><div class="stat-value" style="color:#f59e0b;">2G+SMS</div><div class="stat-label">Works On</div></div>
+    </div>
+  </div>
+
+  <!-- Weather -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">🌤 Live Weather · Kalaburagi</span><span class="badge badge-green">Open-Meteo</span></div>
+    <div class="weather-grid">
+      <div class="weather-item"><div class="weather-value" id="w-temp">--°C</div><div class="weather-label">Temperature</div></div>
+      <div class="weather-item"><div class="weather-value" id="w-humidity">--%</div><div class="weather-label">Humidity</div></div>
+      <div class="weather-item"><div class="weather-value" id="w-rain">--mm</div><div class="weather-label">Precipitation</div></div>
+      <div class="weather-item"><div class="weather-value" id="w-risk" style="font-size:13px;">--</div><div class="weather-label">Disease Risk</div></div>
+    </div>
+  </div>
+
+  <!-- Sentinel Alerts -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">⚠️ Sentinel Alerts</span><span class="badge badge-green">24/7</span></div>
+    <div id="alerts-feed">
+      <div class="alert-item"><div>✅ No active alerts</div><div class="alert-time">All crops normal · Just now</div></div>
+    </div>
+    <div style="margin-top:8px;">
+      <div style="font-size:10px;color:#6b7280;margin-bottom:4px;">QUICK SIMULATE</div>
+      <button class="sim-btn" onclick="simulateRisk('fungal')">Fungal Blast</button>
+      <button class="sim-btn" onclick="simulateRisk('drought')">Drought</button>
+      <button class="sim-btn" onclick="simulateRisk('pest')">Pest Attack</button>
+    </div>
+  </div>
+
+  <!-- Crop Info Panel -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">🌾 Crop Profile</span><span class="badge badge-blue" id="crop-badge">Toor Dal</span></div>
+    <div id="crop-profile">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- Mandi Table -->
+  <div class="card span2">
+    <div class="card-header">
+      <span class="card-title">💰 Mandi Arbitrage · <span id="mandi-crop-label">Toor Dal</span></span>
+      <span class="badge badge-yellow">Live · <span id="mandi-time">--</span></span>
+    </div>
+    <table class="mandi-table">
+      <thead><tr><th>Mandi</th><th>Price/Q</th><th>Distance</th><th>Transport</th><th>Net Profit</th><th></th></tr></thead>
+      <tbody id="mandi-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Map -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">🗺 Farm Map · Kalaburagi</span><span class="badge badge-blue">OpenStreetMap</span></div>
+    <div id="map"></div>
+  </div>
+
+  <!-- Yield Chart -->
+  <div class="card span2">
+    <div class="card-header">
+      <span class="card-title">📈 Yield Oracle · <span id="yield-chart-label">Toor Dal</span></span>
+      <span class="badge badge-blue">Random Forest · NASA POWER</span>
+    </div>
+    <canvas id="yieldChart" style="max-height:180px;"></canvas>
+  </div>
+
+  <!-- Yield Stats -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">🌾 Yield Prediction</span><span class="badge badge-green">NASA NDVI</span></div>
+    <div style="text-align:center;padding:8px 0;">
+      <div class="yield-big" id="yield-value">8.4</div>
+      <div class="yield-sub">quintals / acre</div>
+      <div style="margin:10px 0;font-size:11px;color:#9ca3af;">For <span id="yield-acres-label">5</span> acres</div>
+      <div style="font-size:26px;font-weight:700;color:#60a5fa;" id="yield-total">42.0 Q</div>
+      <div class="yield-sub">Total estimated yield</div>
+      <div style="margin-top:8px;font-size:16px;font-weight:600;color:#f59e0b;" id="yield-revenue">₹2,64,600</div>
+      <div class="yield-sub">Estimated revenue</div>
+      <div style="margin-top:8px;font-size:11px;color:#6b7280;" id="yield-harvest">Harvest: --</div>
+      <button class="btn" style="margin-top:12px;width:100%;" onclick="generatePDF()">📄 Generate Bank Report</button>
+    </div>
+  </div>
+  <!-- GOVT SCHEMES PANEL -->
+<div class="card span3">
+  <div class="card-header">
+    <span class="card-title">🏛️ Government Schemes · Matched to Your Profile</span>
+    <span class="badge badge-green">8 Active Schemes</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;" id="schemes-grid">
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #10b981;">
+      <div style="font-size:12px;font-weight:600;color:#10b981;margin-bottom:4px;">PM-KISAN</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">₹6,000/year direct transfer</div>
+      <div style="font-size:10px;color:#6b7280;">All farmers · Ongoing</div>
+      <a href="https://pmkisan.gov.in" target="_blank" style="display:block;margin-top:8px;font-size:10px;color:#10b981;text-decoration:none;">Apply → pmkisan.gov.in</a>
+    </div>
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #60a5fa;">
+      <div style="font-size:12px;font-weight:600;color:#60a5fa;margin-bottom:4px;">PMFBY Insurance</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">Full crop loss coverage</div>
+      <div style="font-size:10px;color:#6b7280;">Before sowing · Low premium</div>
+      <div style="margin-top:8px;font-size:10px;color:#60a5fa;">Apply at your bank branch</div>
+    </div>
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #f59e0b;">
+      <div style="font-size:12px;font-weight:600;color:#f59e0b;margin-bottom:4px;">Kisan Credit Card</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">₹3L credit at 4% interest</div>
+      <div style="font-size:10px;color:#6b7280;">All farmers · Ongoing</div>
+      <div style="margin-top:8px;font-size:10px;color:#f59e0b;">Apply at nationalized bank</div>
+    </div>
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #a78bfa;">
+      <div style="font-size:12px;font-weight:600;color:#a78bfa;margin-bottom:4px;" id="scheme-crop-specific">Toor Dal MSP Procurement</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;" id="scheme-crop-benefit">₹7,000/Q guaranteed price</div>
+      <div style="font-size:10px;color:#6b7280;">Karnataka · Post-harvest</div>
+      <div style="margin-top:8px;font-size:10px;color:#a78bfa;">Apply at APMC office</div>
+    </div>
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #34d399;">
+      <div style="font-size:12px;font-weight:600;color:#34d399;margin-bottom:4px;">Raita Yashasvi (KA)</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">₹25,000 grant — small farmers</div>
+      <div style="font-size:10px;color:#6b7280;">≤5 acres · Karnataka</div>
+      <a href="https://karnataka.gov.in" target="_blank" style="display:block;margin-top:8px;font-size:10px;color:#34d399;text-decoration:none;">Apply → karnataka.gov.in</a>
+    </div>
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #fb923c;">
+      <div style="font-size:12px;font-weight:600;color:#fb923c;margin-bottom:4px;">Drip Irrigation Subsidy</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">50-90% subsidy on drip setup</div>
+      <div style="font-size:10px;color:#6b7280;">Karnataka · Any crop</div>
+      <div style="margin-top:8px;font-size:10px;color:#fb923c;">Horticulture Dept, Kalaburagi</div>
+    </div>
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #38bdf8;">
+      <div style="font-size:12px;font-weight:600;color:#38bdf8;margin-bottom:4px;">Soil Health Card</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">Free soil test + advisory</div>
+      <div style="font-size:10px;color:#6b7280;">All farmers · KVK center</div>
+      <div style="margin-top:8px;font-size:10px;color:#38bdf8;">Visit nearest KVK office</div>
+    </div>
+    <div style="background:#1f2937;border-radius:8px;padding:12px;border-left:3px solid #e879f9;">
+      <div style="font-size:12px;font-weight:600;color:#e879f9;margin-bottom:4px;">RKVY Subsidy</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">50% off equipment + seeds</div>
+      <div style="font-size:10px;color:#6b7280;">Central · Apply before March</div>
+      <div style="margin-top:8px;font-size:10px;color:#e879f9;">District Agriculture Office</div>
+    </div>
+  </div>
+  <div style="margin-top:10px;text-align:center;font-size:11px;color:#6b7280;">Type <strong style="color:#10b981;">'schemes'</strong> on WhatsApp to get personalized scheme matches · <span id="scheme-match-count">8</span> schemes matched to your profile</div>
+</div>
+  <!-- Diagnosis Feed -->
+  <div class="card span3">
+    <div class="card-header">
+      <span class="card-title">🔬 Vision Agent · Recent Diagnoses</span>
+      <span class="badge badge-blue">WhatsApp · AI Powered</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;" id="diagnosis-feed">
+      <div class="diagnosis-item"><div class="diagnosis-icon">🍃</div><div><div class="diagnosis-disease">Fungal Blast <span class="severity-high">● HIGH</span></div><div class="diagnosis-meta">+91 98XXX · Carbendazim advised · 8 min ago</div></div></div>
+      <div class="diagnosis-item"><div class="diagnosis-icon">🌿</div><div><div class="diagnosis-disease">Healthy Crop <span class="severity-low">● GOOD</span></div><div class="diagnosis-meta">+91 97XXX · No action needed · 23 min ago</div></div></div>
+      <div class="diagnosis-item"><div class="diagnosis-icon">🍂</div><div><div class="diagnosis-disease">Leaf Spot <span class="severity-medium">● MEDIUM</span></div><div class="diagnosis-meta">+91 96XXX · Mancozeb advised · 41 min ago</div></div></div>
+    </div>
+  </div>
+
+</div>
+<!-- FARMER REGISTRATION MODAL -->
+<div id="reg-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:none;align-items:center;justify-content:center;">
+  <div style="background:#111827;border:1px solid #10b981;border-radius:16px;padding:28px 32px;width:480px;max-width:95vw;position:relative;">
+    <button onclick="closeRegModal()" style="position:absolute;top:12px;right:16px;background:none;border:none;color:#6b7280;font-size:20px;cursor:pointer;">✕</button>
+    <div style="font-size:16px;font-weight:700;color:#10b981;margin-bottom:4px;">🌾 Register as a Farmer</div>
+    <div style="font-size:11px;color:#6b7280;margin-bottom:20px;">Your data stays local — no server needed</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="grid-column:span 2;">
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">Full Name *</label>
+        <input id="reg-name" type="text" placeholder="e.g. Ramesh Kumar" style="width:100%;background:#1f2937;border:1px solid #374151;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">Mobile Number *</label>
+        <input id="reg-phone" type="tel" placeholder="+91 XXXXX XXXXX" style="width:100%;background:#1f2937;border:1px solid #374151;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">District *</label>
+        <select id="reg-district" style="width:100%;background:#1f2937;border:1px solid #374151;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;">
+          <option value="kalaburagi">Kalaburagi</option>
+          <option value="bidar">Bidar</option>
+          <option value="raichur">Raichur</option>
+          <option value="yadgir">Yadgir</option>
+          <option value="vijayapura">Vijayapura</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">Primary Crop *</label>
+        <select id="reg-crop" style="width:100%;background:#1f2937;border:1px solid #374151;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;">
+          <option value="toor">Toor Dal</option>
+          <option value="cotton">Cotton</option>
+          <option value="sugarcane">Sugarcane</option>
+          <option value="soybean">Soybean</option>
+          <option value="maize">Maize</option>
+          <option value="wheat">Wheat</option>
+          <option value="rice">Rice</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">Farm Size (acres)</label>
+        <input id="reg-acres" type="number" placeholder="e.g. 5" min="1" max="500" style="width:100%;background:#1f2937;border:1px solid #374151;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">Village / Taluk</label>
+        <input id="reg-village" type="text" placeholder="e.g. Sedam" style="width:100%;background:#1f2937;border:1px solid #374151;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;">
+      </div>
+      <div style="grid-column:span 2;">
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">Upload Crop Image (optional — counts toward diagnoses)</label>
+        <input id="reg-image" type="file" accept="image/*" style="width:100%;background:#1f2937;border:1px solid #374151;color:#9ca3af;border-radius:8px;padding:8px 12px;font-size:12px;outline:none;">
+      </div>
+    </div>
+
+    <div id="reg-error" style="color:#ef4444;font-size:11px;margin-top:10px;display:none;"></div>
+
+    <button onclick="submitRegistration()" style="margin-top:18px;width:100%;background:#10b981;color:#fff;border:none;border-radius:8px;padding:10px;font-size:14px;font-weight:700;cursor:pointer;">✅ Register Farmer</button>
+
+    <div style="margin-top:12px;font-size:11px;color:#6b7280;text-align:center;" id="reg-count-preview"></div>
+  </div>
+</div>
+
+<!-- Register button — add to controls bar via JS -->
+<div class="bottombar">
+  <span>🌾 Agro-Sentinel AI · C4K Hackathon · Agriculture + Economic Dev + Smart Governance</span>
+  <span>Works on 2G + SMS · Zero app install · Kannada voice alerts</span>
+  <span id="last-update">Loading...</span>
+</div>
+
+<script>
+// ─── LANGUAGE SYSTEM ─────────────────────────────────────────
+let currentLang = 'en';
+
+const TRANSLATIONS = {
+  en: {
+    tagline: "Autonomous crop intelligence · Kalaburagi, Karnataka · C4K Hackathon 2025",
+    cropLabel: "Crop", districtLabel: "District", acresLabel: "Acres",
+    quintalsLabel: "Quintals", transportLabel: "Transport ₹/km",
+    simulateLabel: "Simulate Risk", refreshBtn: "↻ Refresh All", registerBtn: "➕ Register Farmer",
+    farmersLabel: "Farmers Registered", alertsLabel: "Alerts Sent Today",
+    diagnosesLabel: "Diseases Diagnosed", savingLabel: "Avg Farmer Saving",
+    activeCropLabel: "Active Crop", worksOnLabel: "Works On",
+    weatherTitle: "🌤 Live Weather", alertsTitle: "⚠️ Sentinel Alerts",
+    cropProfileTitle: "🌾 Crop Profile", mandiTitle: "💰 Mandi Arbitrage",
+    mapTitle: "🗺 Farm Map", yieldOracleTitle: "📈 Yield Oracle",
+    yieldPredTitle: "🌾 Yield Prediction", diagnosisTitle: "🔬 Vision Agent · Recent Diagnoses",
+    schemesTitle: "🏛️ Government Schemes · Matched to Your Profile",
+    mandiMandi: "Mandi", mandiPrice: "Price/Q", mandiDist: "Distance",
+    mandiTransport: "Transport", mandiNet: "Net Profit",
+    yieldPerAcre: "quintals / acre", forAcres: "For", totalYield: "Total estimated yield",
+    estimatedRev: "Estimated revenue", harvestPrefix: "Harvest:",
+    pdfBtn: "📄 Generate Bank Report",
+    schemeMatchText: "Type 'schemes' on WhatsApp to get personalized scheme matches",
+    schemesMatched: "schemes matched to your profile",
+    modalTitle: "🌾 Register as a Farmer",
+    modalSubtitle: "Your data stays local — no server needed",
+    fieldName: "Full Name *", fieldPhone: "Mobile Number *",
+    fieldDistrict: "District *", fieldCrop: "Primary Crop *",
+    fieldAcres: "Farm Size (acres)", fieldVillage: "Village / Taluk",
+    fieldImage: "Upload Crop Image (optional — counts toward diagnoses)",
+    submitBtn: "✅ Register Farmer",
+    simNone: "✅ None", simFungal: "🔴 Fungal", simDrought: "🟡 Drought", simPest: "🟠 Pest",
+    noAlerts: "✅ No active alerts", allNormal: "All crops normal · Just now",
+    bottomLeft: "🌾 Agro-Sentinel AI · C4K Hackathon · Agriculture + Economic Dev + Smart Governance",
+    bottomMid: "Works on 2G + SMS · Zero app install · Kannada voice alerts",
+    seasonLabel: "Season", durationLabel: "Duration", mspLabel: "MSP",
+    avgYieldLabel: "Avg Yield", commonDiseases: "COMMON DISEASES",
+    quickSimulate: "QUICK SIMULATE",
+  },
+  hi: {
+    tagline: "स्वायत्त फसल बुद्धिमत्ता · कलबुर्गी, कर्नाटक · C4K हैकाथॉन 2025",
+    cropLabel: "फसल", districtLabel: "जिला", acresLabel: "एकड़",
+    quintalsLabel: "क्विंटल", transportLabel: "परिवहन ₹/किमी",
+    simulateLabel: "जोखिम अनुकरण", refreshBtn: "↻ सब ताज़ा करें", registerBtn: "➕ किसान पंजीकरण",
+    farmersLabel: "पंजीकृत किसान", alertsLabel: "आज भेजे अलर्ट",
+    diagnosesLabel: "निदान हुई बीमारियाँ", savingLabel: "औसत किसान बचत",
+    activeCropLabel: "सक्रिय फसल", worksOnLabel: "काम करता है",
+    weatherTitle: "🌤 लाइव मौसम", alertsTitle: "⚠️ सेंटिनल अलर्ट",
+    cropProfileTitle: "🌾 फसल प्रोफ़ाइल", mandiTitle: "💰 मंडी आर्बिट्राज",
+    mapTitle: "🗺 खेत का नक्शा", yieldOracleTitle: "📈 उत्पादन भविष्यवाणी",
+    yieldPredTitle: "🌾 उपज पूर्वानुमान", diagnosisTitle: "🔬 विज़न एजेंट · हालिया निदान",
+    schemesTitle: "🏛️ सरकारी योजनाएँ · आपकी प्रोफ़ाइल के अनुसार",
+    mandiMandi: "मंडी", mandiPrice: "मूल्य/क्वि.", mandiDist: "दूरी",
+    mandiTransport: "परिवहन", mandiNet: "शुद्ध लाभ",
+    yieldPerAcre: "क्विंटल / एकड़", forAcres: "के लिए", totalYield: "अनुमानित कुल उपज",
+    estimatedRev: "अनुमानित आय", harvestPrefix: "कटाई:",
+    pdfBtn: "📄 बैंक रिपोर्ट बनाएं",
+    schemeMatchText: "व्यक्तिगत योजनाओं के लिए WhatsApp पर 'schemes' टाइप करें",
+    schemesMatched: "योजनाएँ आपकी प्रोफ़ाइल से मेल खाती हैं",
+    modalTitle: "🌾 किसान के रूप में पंजीकरण करें",
+    modalSubtitle: "आपका डेटा स्थानीय रहता है — कोई सर्वर नहीं",
+    fieldName: "पूरा नाम *", fieldPhone: "मोबाइल नंबर *",
+    fieldDistrict: "जिला *", fieldCrop: "मुख्य फसल *",
+    fieldAcres: "खेत का आकार (एकड़)", fieldVillage: "गाँव / तालुक",
+    fieldImage: "फसल की छवि अपलोड करें (वैकल्पिक)",
+    submitBtn: "✅ किसान पंजीकृत करें",
+    simNone: "✅ कोई नहीं", simFungal: "🔴 फंगल", simDrought: "🟡 सूखा", simPest: "🟠 कीट",
+    noAlerts: "✅ कोई सक्रिय अलर्ट नहीं", allNormal: "सभी फसलें सामान्य · अभी",
+    bottomLeft: "🌾 Agro-Sentinel AI · C4K हैकाथॉन · कृषि + आर्थिक विकास + स्मार्ट शासन",
+    bottomMid: "2G + SMS पर काम करता है · कोई ऐप इंस्टॉल नहीं · कन्नड़ वॉइस अलर्ट",
+    seasonLabel: "मौसम", durationLabel: "अवधि", mspLabel: "MSP",
+    avgYieldLabel: "औसत उपज", commonDiseases: "सामान्य बीमारियाँ",
+    quickSimulate: "त्वरित अनुकरण",
+  },
+  kn: {
+    tagline: "ಸ್ವಾಯತ್ತ ಬೆಳೆ ಬುದ್ಧಿಮತ್ತೆ · ಕಲಬುರಗಿ, ಕರ್ನಾಟಕ · C4K ಹ್ಯಾಕಥಾನ್ 2025",
+    cropLabel: "ಬೆಳೆ", districtLabel: "ಜಿಲ್ಲೆ", acresLabel: "ಎಕರೆ",
+    quintalsLabel: "ಕ್ವಿಂಟಲ್", transportLabel: "ಸಾರಿಗೆ ₹/ಕಿಮಿ",
+    simulateLabel: "ಅಪಾಯ ಅನುಕರಣೆ", refreshBtn: "↻ ಎಲ್ಲ ರಿಫ್ರೆಶ್ ಮಾಡಿ", registerBtn: "➕ ರೈತ ನೋಂದಣಿ",
+    farmersLabel: "ನೋಂದಾಯಿತ ರೈತರು", alertsLabel: "ಇಂದು ಕಳಿಸಿದ ಎಚ್ಚರಿಕೆಗಳು",
+    diagnosesLabel: "ರೋಗ ಪತ್ತೆ", savingLabel: "ಸರಾಸರಿ ರೈತ ಉಳಿತಾಯ",
+    activeCropLabel: "ಸಕ್ರಿಯ ಬೆಳೆ", worksOnLabel: "ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ",
+    weatherTitle: "🌤 ನೇರ ಹವಾಮಾನ", alertsTitle: "⚠️ ಸೆಂಟಿನೆಲ್ ಎಚ್ಚರಿಕೆಗಳು",
+    cropProfileTitle: "🌾 ಬೆಳೆ ಪ್ರೊಫೈಲ್", mandiTitle: "💰 ಮಂಡಿ ಆರ್ಬಿಟ್ರೇಜ್",
+    mapTitle: "🗺 ಹೊಲದ ನಕ್ಷೆ", yieldOracleTitle: "📈 ಇಳುವರಿ ಮುನ್ನೋಟ",
+    yieldPredTitle: "🌾 ಇಳುವರಿ ಅಂದಾಜು", diagnosisTitle: "🔬 ವಿಜನ್ ಏಜೆಂಟ್ · ಇತ್ತೀಚಿನ ರೋಗ ಪತ್ತೆ",
+    schemesTitle: "🏛️ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು · ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದಿಕೆಯಾದ",
+    mandiMandi: "ಮಂಡಿ", mandiPrice: "ಬೆಲೆ/ಕ್ವಿ.", mandiDist: "ದೂರ",
+    mandiTransport: "ಸಾರಿಗೆ", mandiNet: "ನಿವ್ವಳ ಲಾಭ",
+    yieldPerAcre: "ಕ್ವಿಂಟಲ್ / ಎಕರೆ", forAcres: "ಗಾಗಿ", totalYield: "ಅಂದಾಜು ಒಟ್ಟು ಇಳುವರಿ",
+    estimatedRev: "ಅಂದಾಜು ಆದಾಯ", harvestPrefix: "ಕಟಾವು:",
+    pdfBtn: "📄 ಬ್ಯಾಂಕ್ ವರದಿ ರಚಿಸಿ",
+    schemeMatchText: "ವೈಯಕ್ತಿಕ ಯೋಜನೆಗಳಿಗೆ WhatsApp ನಲ್ಲಿ 'schemes' ಟೈಪ್ ಮಾಡಿ",
+    schemesMatched: "ಯೋಜನೆಗಳು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗಿವೆ",
+    modalTitle: "🌾 ರೈತರಾಗಿ ನೋಂದಣಿ ಮಾಡಿ",
+    modalSubtitle: "ನಿಮ್ಮ ಡೇಟಾ ಸ್ಥಳೀಯವಾಗಿ ಉಳಿಯುತ್ತದೆ — ಸರ್ವರ್ ಅಗತ್ಯವಿಲ್ಲ",
+    fieldName: "ಪೂರ್ಣ ಹೆಸರು *", fieldPhone: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *",
+    fieldDistrict: "ಜಿಲ್ಲೆ *", fieldCrop: "ಮುಖ್ಯ ಬೆಳೆ *",
+    fieldAcres: "ಜಮೀನಿನ ಗಾತ್ರ (ಎಕರೆ)", fieldVillage: "ಗ್ರಾಮ / ತಾಲ್ಲೂಕು",
+    fieldImage: "ಬೆಳೆ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ (ಐಚ್ಛಿಕ)",
+    submitBtn: "✅ ರೈತ ನೋಂದಾಯಿಸಿ",
+    simNone: "✅ ಏನಿಲ್ಲ", simFungal: "🔴 ಶಿಲೀಂಧ್ರ", simDrought: "🟡 ಬರ", simPest: "🟠 ಕೀಟ",
+    noAlerts: "✅ ಸಕ್ರಿಯ ಎಚ್ಚರಿಕೆಗಳಿಲ್ಲ", allNormal: "ಎಲ್ಲ ಬೆಳೆಗಳು ಸಾಮಾನ್ಯ · ಇದೀಗ",
+    bottomLeft: "🌾 Agro-Sentinel AI · C4K ಹ್ಯಾಕಥಾನ್ · ಕೃಷಿ + ಆರ್ಥಿಕ ಅಭಿವೃದ್ಧಿ + ಸ್ಮಾರ್ಟ್ ಆಡಳಿತ",
+    bottomMid: "2G + SMS ನಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ · ಅಪ್ಲಿಕೇಶನ್ ಇನ್‌ಸ್ಟಾಲ್ ಬೇಡ · ಕನ್ನಡ ಧ್ವನಿ ಎಚ್ಚರಿಕೆ",
+    seasonLabel: "ಋತು", durationLabel: "ಅವಧಿ", mspLabel: "MSP",
+    avgYieldLabel: "ಸರಾಸರಿ ಇಳುವರಿ", commonDiseases: "ಸಾಮಾನ್ಯ ರೋಗಗಳು",
+    quickSimulate: "ತ್ವರಿತ ಅನುಕರಣೆ",
+  }
+};
+
+// Crop names translated
+const CROP_NAMES = {
+  en: { toor:"Toor Dal", cotton:"Cotton", sugarcane:"Sugarcane", soybean:"Soybean", maize:"Maize", wheat:"Wheat", rice:"Rice" },
+  hi: { toor:"तुवर दाल", cotton:"कपास", sugarcane:"गन्ना", soybean:"सोयाबीन", maize:"मक्का", wheat:"गेहूँ", rice:"चावल" },
+  kn: { toor:"ತೊಗರಿ ಬೇಳೆ", cotton:"ಹತ್ತಿ", sugarcane:"ಕಬ್ಬು", soybean:"ಸೋಯಾಬೀನ್", maize:"ಜೋಳ", wheat:"ಗೋಧಿ", rice:"ಭತ್ತ" }
+};
+
+// District names translated
+const DISTRICT_NAMES = {
+  en: { kalaburagi:"Kalaburagi", bidar:"Bidar", raichur:"Raichur", yadgir:"Yadgir", vijayapura:"Vijayapura" },
+  hi: { kalaburagi:"कलबुर्गी", bidar:"बीदर", raichur:"रायचूर", yadgir:"यादगीर", vijayapura:"विजयपुरा" },
+  kn: { kalaburagi:"ಕಲಬುರಗಿ", bidar:"ಬೀದರ್", raichur:"ರಾಯಚೂರು", yadgir:"ಯಾದಗಿರಿ", vijayapura:"ವಿಜಯಪುರ" }
+};
+
+function t(key) { return (TRANSLATIONS[currentLang] || TRANSLATIONS.en)[key] || TRANSLATIONS.en[key] || key; }
+function cropName(key) { return (CROP_NAMES[currentLang] || CROP_NAMES.en)[key] || key; }
+function distName(key) { return (DISTRICT_NAMES[currentLang] || DISTRICT_NAMES.en)[key] || key; }
+
+function setLang(lang) {
+  currentLang = lang;
+  // Update active button
+  document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    if (btn.textContent.trim() === (lang==='en'?'EN':lang==='hi'?'हिंदी':'ಕನ್ನಡ')) btn.classList.add('active');
+  });
+  applyTranslations();
+}
+
+function applyTranslations() {
+  const T = TRANSLATIONS[currentLang];
+
+  // Tagline
+  const tagEl = document.querySelector('.tagline');
+  if (tagEl) tagEl.textContent = T.tagline;
+
+  // Controls bar labels
+  document.querySelectorAll('.ctrl-label').forEach(el => {
+    const txt = el.textContent.trim();
+    if (txt==='Crop'||txt==='फसल'||txt==='ಬೆಳೆ') el.textContent = T.cropLabel;
+    else if (txt==='District'||txt==='जिला'||txt==='ಜಿಲ್ಲೆ') el.textContent = T.districtLabel;
+    else if (txt==='Acres'||txt==='एकड़'||txt==='ಎಕರೆ') el.textContent = T.acresLabel;
+    else if (txt==='Quintals'||txt==='क्विंटल'||txt==='ಕ್ವಿಂಟಲ್') el.textContent = T.quintalsLabel;
+    else if (txt.startsWith('Transport')||txt.startsWith('परिवहन')||txt.startsWith('ಸಾರಿಗೆ')) el.textContent = T.transportLabel;
+    else if (txt==='Simulate Risk'||txt==='जोखिम अनुकरण'||txt==='ಅಪಾಯ ಅನುಕರಣೆ') el.textContent = T.simulateLabel;
+  });
+
+  // Simulate buttons
+  document.querySelectorAll('.sim-btn').forEach(btn => {
+    const txt = btn.textContent.trim();
+    if (txt.includes('None')||txt.includes('कोई नहीं')||txt.includes('ಏನಿಲ್ಲ')) btn.textContent = T.simNone;
+    else if (txt.includes('Fungal')||txt.includes('फंगल')||txt.includes('ಶಿಲೀಂಧ್ರ')) btn.textContent = T.simFungal;
+    else if (txt.includes('Drought')||txt.includes('सूखा')||txt.includes('ಬರ')) btn.textContent = T.simDrought;
+    else if (txt.includes('Pest')||txt.includes('कीट')||txt.includes('ಕೀಟ')) btn.textContent = T.simPest;
+  });
+
+  // Main buttons
+  document.querySelectorAll('.btn').forEach(btn => {
+    const txt = btn.textContent.trim();
+    if (txt.includes('Refresh')||txt.includes('ताज़ा')||txt.includes('ರಿಫ್ರೆಶ್')) btn.textContent = T.refreshBtn;
+    else if (txt.includes('Register Farmer')||txt.includes('किसान पंजीकरण')||txt.includes('ರೈತ ನೋಂದಣಿ')) btn.textContent = T.registerBtn;
+    else if (txt.includes('Generate Bank')||txt.includes('बैंक रिपोर्ट')||txt.includes('ಬ್ಯಾಂಕ್ ವರದಿ')) btn.textContent = T.pdfBtn;
+  });
+
+  // Stat labels
+  document.querySelectorAll('.stat-label').forEach(el => {
+    const txt = el.textContent.trim();
+    if (txt==='Farmers Registered'||txt==='पंजीकृत किसान'||txt==='ನೋಂದಾಯಿತ ರೈತರು') el.textContent = T.farmersLabel;
+    else if (txt==='Alerts Sent Today'||txt==='आज भेजे अलर्ट'||txt==='ಇಂದು ಕಳಿಸಿದ ಎಚ್ಚರಿಕೆಗಳು') el.textContent = T.alertsLabel;
+    else if (txt==='Diseases Diagnosed'||txt==='निदान हुई बीमारियाँ'||txt==='ರೋಗ ಪತ್ತೆ') el.textContent = T.diagnosesLabel;
+    else if (txt==='Avg Farmer Saving'||txt==='औसत किसान बचत'||txt==='ಸರಾಸರಿ ರೈತ ಉಳಿತಾಯ') el.textContent = T.savingLabel;
+    else if (txt==='Active Crop'||txt==='सक्रिय फसल'||txt==='ಸಕ್ರಿಯ ಬೆಳೆ') el.textContent = T.activeCropLabel;
+    else if (txt==='Works On'||txt==='काम करता है'||txt==='ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ') el.textContent = T.worksOnLabel;
+    else if (txt==='quintals / acre'||txt==='क्विंटल / एकड़'||txt==='ಕ್ವಿಂಟಲ್ / ಎಕರೆ') el.textContent = T.yieldPerAcre;
+    else if (txt==='Total estimated yield'||txt==='अनुमानित कुल उपज'||txt==='ಅಂದಾಜು ಒಟ್ಟು ಇಳುವರಿ') el.textContent = T.totalYield;
+    else if (txt==='Estimated revenue'||txt==='अनुमानित आय'||txt==='ಅಂದಾಜು ಆದಾಯ') el.textContent = T.estimatedRev;
+    else if (txt==='NASA NDVI') el.textContent = 'NASA NDVI';
+  });
+
+  // Card titles
+  document.querySelectorAll('.card-title').forEach(el => {
+    const txt = el.textContent.trim();
+    if (txt.includes('Live Weather')||txt.includes('लाइव मौसम')||txt.includes('ನೇರ ಹವಾಮಾನ')) {
+      el.innerHTML = T.weatherTitle + ' · ' + distName(currentDistrict);
+    } else if (txt.includes('Sentinel Alerts')||txt.includes('सेंटिनल अलर्ट')||txt.includes('ಸೆಂಟಿನೆಲ್')) {
+      el.textContent = T.alertsTitle;
+    } else if (txt.includes('Crop Profile')||txt.includes('फसल प्रोफ़ाइल')||txt.includes('ಬೆಳೆ ಪ್ರೊಫೈಲ್')) {
+      el.textContent = T.cropProfileTitle;
+    } else if (txt.includes('Mandi Arbitrage')||txt.includes('मंडी आर्बिट्राज')||txt.includes('ಮಂಡಿ ಆರ್ಬಿಟ್ರೇಜ್')) {
+      el.innerHTML = T.mandiTitle + ' · <span id="mandi-crop-label">' + cropName(currentCrop) + '</span>';
+    } else if (txt.includes('Farm Map')||txt.includes('खेत का नक्शा')||txt.includes('ಹೊಲದ ನಕ್ಷೆ')) {
+      el.innerHTML = T.mapTitle + ' · ' + distName(currentDistrict);
+    } else if (txt.includes('Yield Oracle')||txt.includes('उत्पादन भविष्यवाणी')||txt.includes('ಇಳುವರಿ ಮುನ್ನೋಟ')) {
+      el.innerHTML = T.yieldOracleTitle + ' · <span id="yield-chart-label">' + cropName(currentCrop) + '</span>';
+    } else if (txt.includes('Yield Prediction')||txt.includes('उपज पूर्वानुमान')||txt.includes('ಇಳುವರಿ ಅಂದಾಜು')) {
+      el.textContent = T.yieldPredTitle;
+    } else if (txt.includes('Vision Agent')||txt.includes('विज़न एजेंट')||txt.includes('ವಿಜನ್ ಏಜೆಂಟ್')) {
+      el.textContent = T.diagnosisTitle;
+    } else if (txt.includes('Government Schemes')||txt.includes('सरकारी योजनाएँ')||txt.includes('ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು')) {
+      el.textContent = T.schemesTitle;
+    }
+  });
+
+  // Yield section labels
+  const harvestEl = document.getElementById('yield-harvest');
+  if (harvestEl) {
+    const dateStr = harvestEl.textContent.replace(/^[^:]+:\s*/,'').replace(/^Harvest:\s*/,'').replace(/^कटाई:\s*/,'').replace(/^ಕಟಾವು:\s*/,'');
+    harvestEl.textContent = T.harvestPrefix + ' ' + dateStr;
+  }
+
+  // Mandi table headers
+  const mth = document.querySelectorAll('.mandi-table th');
+  if (mth.length >= 5) {
+    mth[0].textContent = T.mandiMandi;
+    mth[1].textContent = T.mandiPrice;
+    mth[2].textContent = T.mandiDist;
+    mth[3].textContent = T.mandiTransport;
+    mth[4].textContent = T.mandiNet;
+  }
+
+  // Quick simulate label
+  document.querySelectorAll('div').forEach(el => {
+    if (el.style.fontSize==='10px' && (el.textContent==='QUICK SIMULATE'||el.textContent==='त्वरित अनुकरण'||el.textContent==='ತ್ವರಿತ ಅನುಕರಣೆ')) {
+      el.textContent = T.quickSimulate;
+    }
+  });
+
+  // Scheme footer text
+  const schemeFooter = document.querySelector('#schemes-grid + div, [style*="scheme-match"]');
+  const matchEl = document.getElementById('scheme-match-count');
+  if (matchEl && matchEl.parentElement) {
+    matchEl.parentElement.innerHTML = T.schemeMatchText + ' · <span id="scheme-match-count">' + (matchEl.textContent||'8') + '</span> ' + T.schemesMatched;
+  }
+
+  // Bottom bar
+  const bars = document.querySelectorAll('.bottombar span');
+  if (bars[0]) bars[0].textContent = T.bottomLeft;
+  if (bars[1]) bars[1].textContent = T.bottomMid;
+
+  // Crop select options
+  const cropSel = document.getElementById('crop-select');
+  if (cropSel) {
+    Array.from(cropSel.options).forEach(opt => {
+      const translated = cropName(opt.value);
+      opt.textContent = translated;
+    });
+  }
+
+  // District select options
+  const distSel = document.getElementById('district-select');
+  if (distSel) {
+    Array.from(distSel.options).forEach(opt => {
+      opt.textContent = distName(opt.value);
+    });
+  }
+
+  // Active crop stat
+  const statCrop = document.getElementById('stat-crop');
+  if (statCrop) statCrop.textContent = cropName(currentCrop);
+
+  // Crop badge
+  const cropBadge = document.getElementById('crop-badge');
+  if (cropBadge) cropBadge.textContent = cropName(currentCrop);
+
+  // Re-render crop profile with translated labels
+  updateCropProfile();
+
+  // Modal fields (if open)
+  updateModalTranslations();
+}
+
+function updateModalTranslations() {
+  const T = TRANSLATIONS[currentLang];
+  const fields = [
+    ['reg-name','fieldName'],['reg-phone','fieldPhone'],['reg-district','fieldDistrict'],
+    ['reg-crop','fieldCrop'],['reg-acres','fieldAcres'],['reg-village','fieldVillage'],['reg-image','fieldImage']
+  ];
+  fields.forEach(([id, key]) => {
+    const input = document.getElementById(id);
+    if (input && input.previousElementSibling && input.previousElementSibling.tagName==='LABEL') {
+      input.previousElementSibling.textContent = T[key];
+    }
+  });
+  const modalTitle = document.querySelector('#reg-modal [style*="font-size:16px"]');
+  if (modalTitle) modalTitle.textContent = T.modalTitle;
+  const modalSub = document.querySelector('#reg-modal [style*="font-size:11px"][style*="margin-bottom:20px"]');
+  if (modalSub) modalSub.textContent = T.modalSubtitle;
+  const submitBtnEl = document.querySelector('#reg-modal button[onclick*="submitRegistration"]');
+  if (submitBtnEl) submitBtnEl.textContent = T.submitBtn;
+
+  // District options in modal
+  const regDist = document.getElementById('reg-district');
+  if (regDist) Array.from(regDist.options).forEach(opt => { opt.textContent = distName(opt.value); });
+  const regCrop = document.getElementById('reg-crop');
+  if (regCrop) Array.from(regCrop.options).forEach(opt => { opt.textContent = cropName(opt.value); });
+}
+// ─── END LANGUAGE SYSTEM ──────────────────────────────────────
+// ─── CROP DATABASE ───────────────────────────────────────────
+const CROPS = {
+  toor:      { name:"Toor Dal",   season:"Kharif",  duration:"150-180 days", msp:7000,  baseYield:8.4,  priceRange:[5800,7200], diseases:["Fungal Blast","Sterility Mosaic","Pod Borer"], color:"#10b981" },
+  cotton:    { name:"Cotton",     season:"Kharif",  duration:"150-200 days", msp:6620,  baseYield:12.0, priceRange:[5500,7000], diseases:["Bollworm","Leaf Curl","Root Rot"], color:"#60a5fa" },
+  sugarcane: { name:"Sugarcane",  season:"Annual",  duration:"300-365 days", msp:3150,  baseYield:280,  priceRange:[2800,3400], diseases:["Red Rot","Smut","Rust"], color:"#f59e0b" },
+  soybean:   { name:"Soybean",    season:"Kharif",  duration:"90-120 days",  msp:4892,  baseYield:10.5, priceRange:[4200,5500], diseases:["Yellow Mosaic","Pod Blight","Collar Rot"], color:"#a78bfa" },
+  maize:     { name:"Maize",      season:"Kharif",  duration:"90-110 days",  msp:2090,  baseYield:25.0, priceRange:[1800,2400], diseases:["Leaf Blight","Rust","Stalk Rot"], color:"#fbbf24" },
+  wheat:     { name:"Wheat",      season:"Rabi",    duration:"120-150 days", msp:2275,  baseYield:18.0, priceRange:[2000,2600], diseases:["Rust","Smut","Powdery Mildew"], color:"#fb923c" },
+  rice:      { name:"Rice",       season:"Kharif",  duration:"120-150 days", msp:2300,  baseYield:22.0, priceRange:[1900,2700], diseases:["Blast","BLB","Sheath Blight"], color:"#34d399" },
+};
+
+const MANDIS = [
+  {name:"Kalaburagi", lat:17.3297, lon:76.8343},
+  {name:"Bidar",      lat:17.9104, lon:77.5199},
+  {name:"Raichur",    lat:16.2120, lon:77.3439},
+  {name:"Yadgir",     lat:16.7710, lon:77.1381},
+  {name:"Vijayapura", lat:16.8302, lon:75.7100},
+  {name:"Dharwad",    lat:15.4589, lon:75.0078},
+  {name:"Hubli",      lat:15.3647, lon:75.1240},
+  {name:"Bengaluru",  lat:12.9716, lon:77.5946},
+];
+
+const DISTRICTS = {
+  kalaburagi: { name:"Kalaburagi", lat:17.3297, lon:76.8343, farmers:247, alerts:12, diagnoses:38, saving:"₹2.4L", crops:["toor","cotton","soybean","maize"], topCrop:"toor", weather:{lat:17.3297,lon:76.8343} },
+  bidar:      { name:"Bidar",      lat:17.9104, lon:77.5199, farmers:183, alerts:8,  diagnoses:24, saving:"₹1.9L", crops:["soybean","toor","wheat","maize"],  topCrop:"soybean", weather:{lat:17.9104,lon:77.5199} },
+  raichur:    { name:"Raichur",    lat:16.2120, lon:77.3439, farmers:312, alerts:17, diagnoses:51, saving:"₹3.1L", crops:["rice","cotton","maize","toor"],     topCrop:"rice", weather:{lat:16.2120,lon:77.3439} },
+  yadgir:     { name:"Yadgir",     lat:16.7710, lon:77.1381, farmers:139, alerts:6,  diagnoses:19, saving:"₹1.4L", crops:["toor","cotton","soybean","sugarcane"], topCrop:"toor", weather:{lat:16.7710,lon:77.1381} },
+  vijayapura: { name:"Vijayapura", lat:16.8302, lon:75.7100, farmers:278, alerts:14, diagnoses:43, saving:"₹2.8L", crops:["sugarcane","wheat","cotton","soybean"], topCrop:"sugarcane", weather:{lat:16.8302,lon:75.7100} }
+};
+
+// ─── PERSISTENT FARMER REGISTRY (localStorage) ───────────────
+function getRegistry() {
+  try { return JSON.parse(localStorage.getItem('agro_farmers') || '[]'); } catch(e){ return []; }
+}
+function saveRegistry(list) {
+  localStorage.setItem('agro_farmers', JSON.stringify(list));
+}
+function getImageCount() {
+  return parseInt(localStorage.getItem('agro_image_count') || '0');
+}
+function incrementImageCount() {
+  localStorage.setItem('agro_image_count', getImageCount() + 1);
+}
+
+// ─── DYNAMIC STATS FROM REGISTRY ─────────────────────────────
+function getLiveStats(districtKey) {
+  const base = DISTRICTS[districtKey];
+  const all  = getRegistry();
+  const distFarmers = all.filter(f => f.district === districtKey);
+  const totalForDistrict = base.farmers + distFarmers.length;
+
+  // Alerts ≈ 5% of farmers (minimum base)
+  const liveAlerts = Math.max(base.alerts, Math.round(totalForDistrict * 0.05));
+  // Diagnoses = base + every image uploaded globally counts
+  const liveDiagnoses = base.diagnoses + getImageCount();
+  // Saving scales slightly with farmer count
+  const savingNum = parseFloat(base.saving.replace('₹','').replace('L','')) + (distFarmers.length * 0.01);
+  const liveSaving = '₹' + savingNum.toFixed(1) + 'L';
+
+  return { farmers: totalForDistrict, alerts: liveAlerts, diagnoses: liveDiagnoses, saving: liveSaving };
+}
+
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+let currentCrop     = 'toor';
+let currentDistrict = 'kalaburagi';
+let currentAcres    = 5;
+let currentTransport= 8;
+let currentQuintals = 10;
+let yieldChartInstance = null;
+let currentRisk     = 'none';
+
+// ─── CLOCK ────────────────────────────────────────────────────
+function updateClock(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-IN'); }
+setInterval(updateClock,1000); updateClock();
+
+// ─── REFRESH STAT CARDS ──────────────────────────────────────
+function refreshStats() {
+  const s = getLiveStats(currentDistrict);
+  document.getElementById('stat-farmers').textContent  = s.farmers;
+  document.getElementById('stat-alerts').textContent   = s.alerts;
+  document.getElementById('stat-diagnoses').textContent= s.diagnoses;
+  document.getElementById('stat-saving').textContent   = s.saving;
+}
+
+// ─── DISTRICT CHANGE ─────────────────────────────────────────
+function onDistrictChange(){
+  currentDistrict = document.getElementById('district-select').value;
+  const d = DISTRICTS[currentDistrict];
+
+  refreshStats();
+
+  const cropSelect = document.getElementById('crop-select');
+  cropSelect.innerHTML = d.crops.map(c=>`<option value="${c}">${CROPS[c].name}</option>`).join('');
+  currentCrop = d.topCrop;
+  cropSelect.value = currentCrop;
+
+  document.querySelectorAll('.card-title').forEach(el => {
+    if(el.textContent.includes('Live Weather')) el.textContent = `🌤 Live Weather · ${d.name}`;
+    if(el.textContent.includes('Farm Map'))     el.textContent = `🗺 Farm Map · ${d.name}`;
+  });
+
+  map.setView([d.lat, d.lon], 9);
+  onCropChange();
+  fetchWeatherForDistrict(d.weather.lat, d.weather.lon);
+  updateMapMarkers();
+}
+
+// ─── CROP CHANGE ─────────────────────────────────────────────
+function onCropChange(){
+  currentCrop = document.getElementById('crop-select').value;
+  const crop  = CROPS[currentCrop];
+  document.getElementById('stat-crop').textContent      = crop.name;
+  document.getElementById('crop-badge').textContent     = crop.name;
+  document.getElementById('mandi-crop-label').textContent = crop.name;
+  document.getElementById('yield-chart-label').textContent = crop.name;
+  updateCropProfile();
+  updateYield();
+  updateMandi();
+  updateYieldChart();
+  updateMapMarkers();
+  // Update crop-specific scheme
+const CROP_SCHEMES = {
+  toor:      {name:"Toor Dal MSP Procurement", benefit:"₹7,000/Q guaranteed price"},
+  cotton:    {name:"Cotton MSP Procurement",   benefit:"₹6,620/Q guaranteed price"},
+  sugarcane: {name:"Sugarcane FRP Scheme",     benefit:"₹3,150/Q fair price"},
+  soybean:   {name:"Soybean MSP Scheme",       benefit:"₹4,892/Q guaranteed price"},
+  maize:     {name:"Maize MSP Scheme",         benefit:"₹2,090/Q guaranteed price"},
+  wheat:     {name:"Wheat MSP Procurement",    benefit:"₹2,275/Q guaranteed price"},
+  rice:      {name:"Paddy MSP Procurement",    benefit:"₹2,300/Q guaranteed price"},
+};
+const cs = CROP_SCHEMES[currentCrop] || CROP_SCHEMES.toor;
+const el1 = document.getElementById('scheme-crop-specific');
+const el2 = document.getElementById('scheme-crop-benefit');
+if(el1) el1.textContent = cs.name;
+if(el2) el2.textContent = cs.benefit;
+}
+
+function updateCropProfile(){
+  const crop = CROPS[currentCrop];
+  document.getElementById('crop-profile').innerHTML = `
+    <div class="crop-info">
+      <div class="crop-info-title" style="color:${crop.color}">${cropName(currentCrop)}</div>
+      <div class="crop-info-row"><span>${t('seasonLabel')}</span><span>${crop.season}</span></div>
+      <div class="crop-info-row"><span>${t('durationLabel')}</span><span>${crop.duration}</span></div>
+      <div class="crop-info-row"><span>${t('mspLabel')}</span><span>₹${crop.msp.toLocaleString('en-IN')}/Q</span></div>
+      <div class="crop-info-row"><span>${t('avgYieldLabel')}</span><span>${crop.baseYield} Q/acre</span></div>
+    </div>
+    <div style="font-size:10px;color:#6b7280;margin-bottom:4px;">${t('commonDiseases')}</div>
+    ${crop.diseases.map(d=>`<div style="font-size:11px;background:#1f2937;padding:4px 8px;border-radius:4px;margin-bottom:3px;">🔬 ${d}</div>`).join('')}
+  `;
+}
+
+function onAcresChange(val){
+  currentAcres = parseInt(val);
+  document.getElementById('acres-val').textContent = val;
+  document.getElementById('yield-acres-label').textContent = val;
+  updateYield();
+}
+function onTransportChange(val){
+  currentTransport = parseInt(val);
+  document.getElementById('transport-val').textContent = val;
+  updateMandi();
+}
+function onMandisChange(){
+  currentQuintals = parseInt(document.getElementById('quintals-input').value)||10;
+  updateMandi();
+}
+
+// ─── MANDI TABLE ─────────────────────────────────────────────
+function updateMandi(){
+  const crop = CROPS[currentCrop];
+  const [minP,maxP] = crop.priceRange;
+  const farmerLat=17.3297, farmerLon=76.8343;
+  const results = MANDIS.map((m,i)=>{
+    const dist=haversine(farmerLat,farmerLon,m.lat,m.lon);
+    const price=Math.round(minP+(maxP-minP)*(i/MANDIS.length)+Math.sin(i*1.3)*((maxP-minP)*0.1));
+    const transport=Math.round(dist*currentTransport*currentQuintals);
+    const net=price*currentQuintals-transport;
+    return {name:m.name,dist:Math.round(dist),price,transport,net};
+  }).sort((a,b)=>b.net-a.net);
+  document.getElementById('mandi-tbody').innerHTML=results.map((r,i)=>`
+    <tr class="${i===0?'best':''}">
+      <td>${i===0?'⭐ ':''}${r.name}</td>
+      <td>₹${r.price.toLocaleString('en-IN')}</td>
+      <td>${r.dist} km</td>
+      <td>₹${r.transport.toLocaleString('en-IN')}</td>
+      <td class="price-up">₹${r.net.toLocaleString('en-IN')}</td>
+      <td>${i===0?'<span class="price-tag">BEST</span>':''}</td>
+    </tr>`).join('');
+  document.getElementById('mandi-time').textContent=new Date().toLocaleTimeString('en-IN');
+}
+
+// ─── YIELD ────────────────────────────────────────────────────
+function updateYield(){
+  const crop=CROPS[currentCrop];
+  const y=(crop.baseYield*(0.9+Math.random()*0.2)).toFixed(2);
+  const total=(y*currentAcres).toFixed(1);
+  const rev=Math.round(total*crop.msp);
+  const h=new Date(); h.setDate(h.getDate()+28);
+  document.getElementById('yield-value').textContent=y;
+  document.getElementById('yield-total').textContent=total+' Q';
+  document.getElementById('yield-revenue').textContent='₹'+rev.toLocaleString('en-IN');
+  document.getElementById('yield-harvest').textContent='Harvest: '+h.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+}
+
+// ─── YIELD CHART ─────────────────────────────────────────────
+const DISTRICT_YIELD_FACTOR={kalaburagi:1.00,bidar:0.93,raichur:1.07,yadgir:0.88,vijayapura:1.04};
+const CROP_SEASON_LABELS={toor:['Jun','Jul','Aug','Sep','Oct','Nov (pred)'],cotton:['Jun','Jul','Aug','Sep','Oct','Nov (pred)'],sugarcane:['Jan','Mar','May','Jul','Sep','Nov (pred)'],soybean:['Jun','Jul','Aug','Sep','Oct','Nov (pred)'],maize:['Jun','Jul','Aug','Sep','Oct','Nov (pred)'],wheat:['Nov','Dec','Jan','Feb','Mar','Apr (pred)'],rice:['Jun','Jul','Aug','Sep','Oct','Nov (pred)']};
+const CURVE_SHAPES={toor:[0.60,0.72,0.85,0.93,0.89,null],cotton:[0.55,0.70,0.88,0.97,0.92,null],sugarcane:[0.40,0.58,0.75,0.88,0.95,null],soybean:[0.65,0.80,0.90,0.88,0.83,null],maize:[0.70,0.83,0.92,0.91,0.85,null],wheat:[0.50,0.65,0.80,0.92,0.95,null],rice:[0.58,0.73,0.87,0.95,0.91,null]};
+
+function updateYieldChart(){
+  const crop=CROPS[currentCrop];
+  const base=crop.baseYield*(DISTRICT_YIELD_FACTOR[currentDistrict]||1.0);
+  const shape=CURVE_SHAPES[currentCrop]||[0.74,0.85,0.93,0.95,0.89,null];
+  const historical=shape.slice(0,5).map(f=>f===null?null:parseFloat((base*f).toFixed(2)));
+  const predicted=parseFloat((base*(0.96+Math.random()*0.08)).toFixed(2));
+  const labels=CROP_SEASON_LABELS[currentCrop]||['Jun','Jul','Aug','Sep','Oct','Nov (pred)'];
+  if(yieldChartInstance) yieldChartInstance.destroy();
+  const ctx=document.getElementById('yieldChart').getContext('2d');
+  yieldChartInstance=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:`${crop.name} · ${DISTRICTS[currentDistrict].name} (Q/acre)`,data:[...historical,null],borderColor:crop.color,backgroundColor:crop.color+'22',tension:0.4,fill:true,pointRadius:4},
+        {label:'Predicted',data:[null,null,null,null,historical[4],predicted],borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.1)',borderDash:[6,3],tension:0.4,fill:true,pointRadius:5}
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#9ca3af',font:{size:11}}}},
+      scales:{x:{ticks:{color:'#6b7280'},grid:{color:'#1f2937'}},y:{ticks:{color:'#6b7280'},grid:{color:'#1f2937'},title:{display:true,text:'Quintals / Acre',color:'#6b7280',font:{size:10}}}}
+    }
+  });
+}
+
+// ─── RISK SIMULATION ─────────────────────────────────────────
+function simulateRisk(type){
+  currentRisk=type;
+  const feed=document.getElementById('alerts-feed');
+  const risk_map={
+    none:`<div class="alert-item"><div>✅ No active alerts</div><div class="alert-time">All crops normal · Just now</div></div>`,
+    fungal:`<div class="alert-item high"><div>🔴 Fungal Blast Risk DETECTED</div><div class="alert-time">Humidity >85% + Temp 25-30°C · Spray Carbendazim NOW</div></div><div class="alert-item high"><div>📞 Kannada voice call sent to ${getLiveStats(currentDistrict).farmers} farmers</div><div class="alert-time">Twilio Voice · 6 ganteyalli spray maadi · 1 min ago</div></div>`,
+    drought:`<div class="alert-item medium"><div>🟡 Drought Stress Warning</div><div class="alert-time">Rainfall <50mm last 30 days · Irrigate immediately</div></div>`,
+    pest:`<div class="alert-item medium"><div>🟠 Pod Borer Pest Alert</div><div class="alert-time">Pheromone trap count high · Spray Profenofos 2ml/L</div></div>`,
+  };
+  feed.innerHTML=risk_map[type]||risk_map.none;
+}
+
+// ─── WEATHER ─────────────────────────────────────────────────
+async function fetchWeather(){
+  const d=DISTRICTS[currentDistrict];
+  fetchWeatherForDistrict(d.weather.lat,d.weather.lon);
+}
+async function fetchWeatherForDistrict(lat,lon){
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation&timezone=Asia/Kolkata`);
+    const data=await r.json(); const c=data.current;
+    document.getElementById('w-temp').textContent=c.temperature_2m+'°C';
+    document.getElementById('w-humidity').textContent=c.relative_humidity_2m+'%';
+    document.getElementById('w-rain').textContent=c.precipitation+'mm';
+    const h=c.relative_humidity_2m,t=c.temperature_2m;
+    document.getElementById('w-risk').textContent=(h>85&&t>=25&&t<=30)?'🔴 HIGH':h>75?'🟡 Medium':'✅ Low';
+    document.getElementById('last-update').textContent='Updated: '+new Date().toLocaleTimeString('en-IN');
+  }catch(e){console.log('Weather error',e);}
+}
+
+async function fetchAll(){
+  fetchWeather();
+  try{
+    const r=await fetch('http://localhost:8000/api/dashboard');
+    const data=await r.json();
+    if(data.yield){
+      document.getElementById('yield-value').textContent=data.yield.predicted_yield_per_acre;
+      document.getElementById('yield-total').textContent=data.yield.total_yield_quintals+' Q';
+      document.getElementById('yield-revenue').textContent='₹'+Number(data.yield.estimated_revenue).toLocaleString('en-IN');
+    }
+    if(data.risks&&data.risks.length>0) simulateRisk('fungal');
+  }catch(e){console.log('API offline, using interactive mode');}
+}
+
+// ─── MAP WITH CROP EMOJIS + ZOOM CROP IMAGES ─────────────────
+const CROP_EMOJIS={toor:"🌿",cotton:"🌸",sugarcane:"🎋",soybean:"🫘",maize:"🌽",wheat:"🌾",rice:"🍚"};
+const MANDI_CROPS={
+  "Kalaburagi":["toor","cotton","soybean","maize"],
+  "Bidar":["soybean","toor","wheat","maize"],
+  "Raichur":["rice","cotton","maize","toor"],
+  "Yadgir":["toor","cotton","soybean","sugarcane"],
+  "Vijayapura":["sugarcane","wheat","cotton","soybean"],
+  "Dharwad":["wheat","cotton","maize","soybean"],
+  "Hubli":["wheat","cotton","soybean","maize"],
+  "Bengaluru":["rice","maize","wheat","soybean"]
+};
+
+// Wikimedia Commons direct image URLs (free, no auth)
+const CROP_IMAGES = {
+  toor:      ["https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Cajanus_cajan_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-189.jpg/320px-Cajanus_cajan_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-189.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Pigeon_Pea_Cajanus_cajan.jpg/320px-Pigeon_Pea_Cajanus_cajan.jpg"],
+  cotton:    ["https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Cotton_field_kv09.jpg/320px-Cotton_field_kv09.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Gossypium_hirsutum_3.jpg/320px-Gossypium_hirsutum_3.jpg"],
+  sugarcane: ["https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Saccharum_officinarum_MS_4166.jpg/320px-Saccharum_officinarum_MS_4166.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Sugar_cane_field.jpg/320px-Sugar_cane_field.jpg"],
+  soybean:   ["https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Soybean.USDA.jpg/320px-Soybean.USDA.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Soybean_field_at_Faidherbe_park.jpg/320px-Soybean_field_at_Faidherbe_park.jpg"],
+  maize:     ["https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Zea_mays_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-283.jpg/320px-Zea_mays_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-283.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Corn_field_at_sunset.jpg/320px-Corn_field_at_sunset.jpg"],
+  wheat:     ["https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Campowheat.jpg/320px-Campowheat.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Wheat_close-up.JPG/320px-Wheat_close-up.JPG"],
+  rice:      ["https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Rice_plant.jpg/320px-Rice_plant.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Ricepaddy.jpg/320px-Ricepaddy.jpg"],
+};
+
+const map=L.map('map').setView([17.3297,76.8343],7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+let mapMarkers=[];
+
+// Image lightbox for crop zoom
+function showCropLightbox(cropKey, mandiName) {
+  const imgs = CROP_IMAGES[cropKey] || [];
+  const crop = CROPS[cropKey];
+  const farmers = getRegistry().filter(f => f.crop === cropKey);
+
+  let farmerPhotos = '';
+  if (farmers.length > 0) {
+    farmerPhotos = `<div style="margin-top:12px;font-size:11px;color:#6ee7b7;font-weight:600;">📸 Farmer-Uploaded Images (${farmers.filter(f=>f.hasImage).length})</div>
+    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+    ${farmers.filter(f=>f.hasImage&&f.imageData).map(f=>`
+      <div style="text-align:center;">
+        <img src="${f.imageData}" style="width:80px;height:60px;object-fit:cover;border-radius:6px;border:1px solid #374151;">
+        <div style="font-size:9px;color:#6b7280;margin-top:2px;">${f.name.split(' ')[0]}, ${f.village||f.district}</div>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  const lb = document.createElement('div');
+  lb.id = 'crop-lightbox';
+  lb.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99999;display:flex;align-items:center;justify-content:center;';
+  lb.innerHTML = `
+    <div style="background:#111827;border:1px solid #10b981;border-radius:14px;padding:20px;max-width:560px;width:92vw;position:relative;">
+      <button onclick="document.getElementById('crop-lightbox').remove()" style="position:absolute;top:10px;right:14px;background:none;border:none;color:#6b7280;font-size:20px;cursor:pointer;">✕</button>
+      <div style="font-size:15px;font-weight:700;color:#10b981;margin-bottom:4px;">${CROP_EMOJIS[cropKey]} ${crop.name} — ${mandiName}</div>
+      <div style="font-size:11px;color:#6b7280;margin-bottom:12px;">Season: ${crop.season} · MSP: ₹${crop.msp.toLocaleString('en-IN')}/Q</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        ${imgs.map((src,i)=>`<div><img src="${src}" style="width:100%;height:130px;object-fit:cover;border-radius:8px;border:1px solid #1f2937;" onerror="this.parentElement.innerHTML='<div style=height:130px;background:#1f2937;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px;>${CROP_EMOJIS[cropKey]}</div>'"><div style="font-size:10px;color:#6b7280;margin-top:4px;text-align:center;">${i===0?'Plant view':'Field view'}</div></div>`).join('')}
+      </div>
+      ${farmerPhotos}
+      <div style="margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px;text-align:center;">
+        <div style="background:#1f2937;padding:8px;border-radius:6px;"><div style="color:#10b981;font-weight:700;">${crop.baseYield} Q</div><div style="color:#6b7280;">Avg/acre</div></div>
+        <div style="background:#1f2937;padding:8px;border-radius:6px;"><div style="color:#f59e0b;font-weight:700;">${crop.duration}</div><div style="color:#6b7280;">Duration</div></div>
+        <div style="background:#1f2937;padding:8px;border-radius:6px;"><div style="color:#60a5fa;font-weight:700;">${getRegistry().filter(f=>f.crop===cropKey).length + ' new'}</div><div style="color:#6b7280;">Registered</div></div>
+      </div>
+    </div>`;
+  document.body.appendChild(lb);
+  lb.addEventListener('click', e => { if(e.target===lb) lb.remove(); });
+}
+
+function updateMapMarkers(){
+  mapMarkers.forEach(m=>map.removeLayer(m));
+  mapMarkers=[];
+  const emoji=CROP_EMOJIS[currentCrop]||'🌱';
+  MANDIS.forEach((m)=>{
+    const grows=(MANDI_CROPS[m.name]||[]).includes(currentCrop);
+    if(grows){
+      const icon=L.divIcon({html:`<div style="font-size:24px;line-height:1;cursor:pointer;filter:drop-shadow(0 1px 3px #000);">${emoji}</div>`,className:'',iconSize:[30,30],iconAnchor:[15,15]});
+      const marker=L.marker([m.lat,m.lon],{icon}).addTo(map);
+      marker.bindPopup(`<b>${m.name}</b><br>${CROPS[currentCrop].name} · Click map icon for photos`);
+      marker.on('click',()=>showCropLightbox(currentCrop,m.name));
+      mapMarkers.push(marker);
+    } else {
+      const marker=L.circleMarker([m.lat,m.lon],{radius:5,fillColor:'#374151',color:'#6b7280',weight:1,fillOpacity:0.5}).addTo(map).bindPopup(`<b>${m.name}</b><br><i style="color:#9ca3af">No ${CROPS[currentCrop].name}</i>`);
+      mapMarkers.push(marker);
+    }
+  });
+}
+
+// ─── FARMER REGISTRATION MODAL ───────────────────────────────
+function openRegModal(){
+  const modal=document.getElementById('reg-modal');
+  modal.style.display='flex';
+  // Pre-select current district
+  document.getElementById('reg-district').value=currentDistrict;
+  document.getElementById('reg-crop').value=currentCrop;
+  const s=getLiveStats(currentDistrict);
+  document.getElementById('reg-count-preview').textContent=`Currently ${s.farmers} farmers registered in ${DISTRICTS[currentDistrict].name}`;
+}
+function closeRegModal(){
+  document.getElementById('reg-modal').style.display='none';
+  document.getElementById('reg-error').style.display='none';
+}
+
+async function submitRegistration(){
+  const name    = document.getElementById('reg-name').value.trim();
+  const phone   = document.getElementById('reg-phone').value.trim();
+  const district= document.getElementById('reg-district').value;
+  const crop    = document.getElementById('reg-crop').value;
+  const acres   = document.getElementById('reg-acres').value;
+  const village = document.getElementById('reg-village').value.trim();
+  const imgFile = document.getElementById('reg-image').files[0];
+  const errEl   = document.getElementById('reg-error');
+
+  if(!name || !phone){
+    errEl.textContent='Please fill in Name and Mobile Number.';
+    errEl.style.display='block'; return;
+  }
+  if(!/^[+\d\s\-]{8,15}$/.test(phone)){
+    errEl.textContent='Enter a valid mobile number.';
+    errEl.style.display='block'; return;
+  }
+  errEl.style.display='none';
+
+  // Read image as base64 if provided
+  let imageData = null;
+  let hasImage  = false;
+  if(imgFile){
+    hasImage = true;
+    imageData = await new Promise(res=>{
+      const r=new FileReader();
+      r.onload=()=>res(r.result);
+      r.readAsDataURL(imgFile);
+    });
+    incrementImageCount(); // bumps diagnoses counter
+  }
+
+  const farmer = { id: Date.now(), name, phone, district, crop, acres: acres||'?', village, hasImage, imageData, registeredAt: new Date().toISOString() };
+  const list = getRegistry();
+  list.push(farmer);
+  saveRegistry(list);
+
+  // Live-update stats
+  refreshStats();
+
+  // Flash the farmers counter green briefly
+  const el=document.getElementById('stat-farmers');
+  el.style.color='#fbbf24';
+  setTimeout(()=>el.style.color='#10b981',1000);
+
+  // Update modal preview
+  const s=getLiveStats(district);
+  document.getElementById('reg-count-preview').textContent=`✅ Registered! Now ${s.farmers} farmers in ${DISTRICTS[district].name}`;
+
+  // Add to diagnosis feed if image uploaded
+  if(hasImage){
+    const feed=document.getElementById('diagnosis-feed');
+    const newItem=document.createElement('div');
+    newItem.className='diagnosis-item';
+    newItem.innerHTML=`<div class="diagnosis-icon"><img src="${imageData}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;"></div><div><div class="diagnosis-disease">${CROPS[crop].name} · ${name.split(' ')[0]} <span class="severity-low">● NEW</span></div><div class="diagnosis-meta">${phone.slice(-4)!==''?'+91 ****'+phone.slice(-4):'+91 ****'} · ${village||DISTRICTS[district].name} · Just now</div></div>`;
+    feed.prepend(newItem);
+    // keep max 6 items
+    while(feed.children.length>6) feed.removeChild(feed.lastChild);
+  }
+
+  // Auto-close after 2s
+  setTimeout(closeRegModal, 2000);
+}
+
+// ─── PDF ─────────────────────────────────────────────────────
+function generatePDF(){
+  const crop=CROPS[currentCrop];
+  const yld=document.getElementById('yield-total').textContent;
+  const rev=document.getElementById('yield-revenue').textContent;
+  const s=getLiveStats(currentDistrict);
+  alert(`📄 Bank Report Generated!\n\nCrop: ${crop.name}\nDistrict: ${DISTRICTS[currentDistrict].name}\nFarm Size: ${currentAcres} acres\nPredicted Yield: ${yld}\nEstimated Revenue: ${rev}\nMSP: ₹${crop.msp.toLocaleString('en-IN')}/quintal\nFarmers in District: ${s.farmers}\n\n✅ Report includes:\n• NDVI satellite analysis\n• Weather risk assessment\n• Loan eligibility: APPROVED\n• Recommended loan: ${rev}\n\nIn production: PDF emailed to farmer + bank automatically`);
+}
+
+// ─── STAT ANIMATION ──────────────────────────────────────────
+function animateStat(id,target){
+  let c=0;const s=target/40,el=document.getElementById(id);
+  const t=setInterval(()=>{c=Math.min(c+s,target);el.textContent=Math.floor(c);if(c>=target)clearInterval(t);},30);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+const initStats = getLiveStats(currentDistrict);
+animateStat('stat-farmers', initStats.farmers);
+animateStat('stat-alerts',  initStats.alerts);
+animateStat('stat-diagnoses',initStats.diagnoses);
+document.getElementById('stat-saving').textContent = initStats.saving;
+updateCropProfile();
+updateMandi();
+updateYield();
+updateYieldChart();
+updateMapMarkers();
+fetchAll();
+setInterval(fetchWeather,300000);
+setInterval(fetchAll,60000);
+</script>
+</body>
+</html>
